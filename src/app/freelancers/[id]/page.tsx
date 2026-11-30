@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getFreelancerProfile } from "@/lib/freelancers";
 import { getReviewsFor } from "@/lib/contracts";
+import { getTrackRecords } from "@/lib/trackRecord";
 import { formatDate } from "@/lib/projects";
 import Stars from "@/components/Stars";
 
@@ -36,6 +37,8 @@ async function FreelancerProfileView({ params }: { params: Promise<{ id: string 
     getReviewsFor(supabase, profile.id),
   ]);
   const isOwner = auth?.claims?.sub === profile.id;
+  const track = (await getTrackRecords(supabase, [profile.id])).get(profile.id);
+  const proven = new Set(track?.provenSkillIds ?? []);
 
   const initials = profile.fullName
     .split(" ")
@@ -78,6 +81,22 @@ async function FreelancerProfileView({ params }: { params: Promise<{ id: string 
               <span className="text-muted">No reviews yet</span>
             )}
           </p>
+          {/* Track record: what they've actually delivered on SkillBridge. */}
+          <p className="mt-1 text-sm text-muted">
+            {track && track.completedCount > 0 ? (
+              <>
+                <span className="font-medium text-foreground">
+                  {track.completedCount} {track.completedCount === 1 ? "project" : "projects"} completed
+                </span>
+                {track.withDeadlineCount > 0 &&
+                  ` · ${Math.round((track.onTimeCount / track.withDeadlineCount) * 100)}% on time`}
+                {track.repeatClients > 0 &&
+                  ` · rehired by ${track.repeatClients} ${track.repeatClients === 1 ? "client" : "clients"}`}
+              </>
+            ) : (
+              "New on SkillBridge: no completed projects yet"
+            )}
+          </p>
           {isOwner && (
             <Link
               href="/dashboard/profile"
@@ -108,11 +127,21 @@ async function FreelancerProfileView({ params }: { params: Promise<{ id: string 
         <h2 className="text-lg font-semibold">Skills</h2>
         <ul className="mt-3 flex flex-wrap gap-2">
           {profile.skills.map((skill) => (
-            <li key={skill.id} className="rounded-full bg-brand-soft px-3 py-1.5 text-sm font-medium text-brand">
+            <li
+              key={skill.id}
+              title={proven.has(skill.id) ? "Used on a completed SkillBridge project" : "Listed on their profile"}
+              className={`rounded-full px-3 py-1.5 text-sm font-medium ${
+                proven.has(skill.id) ? "bg-green-500/15 text-green-700 dark:text-green-300" : "bg-brand-soft text-brand"
+              }`}
+            >
+              {proven.has(skill.id) && "✓ "}
               {skill.name}
             </li>
           ))}
         </ul>
+        {proven.size > 0 && (
+          <p className="mt-2 text-xs text-muted">✓ = proven on a completed SkillBridge project</p>
+        )}
       </section>
 
       {/* Bio */}

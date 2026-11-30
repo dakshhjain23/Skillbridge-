@@ -56,7 +56,8 @@ export default async function TopMatches({ supabase, project }: { supabase: Supa
     <section className="mt-12">
       <h2 className="text-lg font-semibold">Best-matching freelancers</h2>
       <p className="mt-1 text-sm text-muted">
-        Ranked by skills (60%), experience (15%), rate vs. budget (15%) and category (10%).
+        Ranked by skills (45%, proven skills count more), track record on SkillBridge (20%), rate vs. budget (15%),
+        experience (10%) and category (10%).
       </p>
 
       {matches.length === 0 ? (
@@ -78,11 +79,21 @@ export default async function TopMatches({ supabase, project }: { supabase: Supa
                 <MatchBadge score={match.score} />
               </div>
               <ul className="mt-3 flex flex-wrap gap-1.5">
-                {match.matchedSkillIds.map((id) => (
-                  <li key={id} className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand">
-                    {projectSkills.get(id)}
-                  </li>
-                ))}
+                {match.matchedSkillIds.map((id) => {
+                  const proven = match.provenMatchedSkillIds.includes(id);
+                  return (
+                    <li
+                      key={id}
+                      title={proven ? "Used on a completed SkillBridge project" : "Listed on their profile"}
+                      className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+                        proven ? "bg-green-500/15 text-green-700 dark:text-green-300" : "bg-brand-soft text-brand"
+                      }`}
+                    >
+                      {proven && "✓ "}
+                      {projectSkills.get(id)}
+                    </li>
+                  );
+                })}
               </ul>
               <MatchReasons match={match} />
               <AiExplanation

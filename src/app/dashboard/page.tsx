@@ -7,6 +7,7 @@ import { getFreelancerProfile } from "@/lib/freelancers";
 import { getMatchesForFreelancer } from "@/lib/matching";
 import { experienceLabels, formatBudget } from "@/lib/projects";
 import { MatchBadge, MatchReasons } from "@/components/MatchScore";
+import { isAdmin } from "@/lib/kpis";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -91,6 +92,9 @@ async function DashboardContent() {
   const role: "client" | "freelancer" = (profile?.role ?? meta.role) === "freelancer" ? "freelancer" : "client";
   const profileMissing = Boolean(error) || !profile;
 
+  // Admins get a link to the marketplace KPIs.
+  const admin = await isAdmin(supabase);
+
   // Freelancers: have they filled in their freelancer profile yet?
   let hasFreelancerProfile = false;
   if (role === "freelancer") {
@@ -116,6 +120,19 @@ async function DashboardContent() {
           Your profile isn&apos;t saved in the database yet. The &ldquo;profiles&rdquo; table still needs
           to be set up in Supabase (file: <code>supabase/migrations/0001_profiles.sql</code>).
         </p>
+      )}
+
+      {admin && (
+        <Link
+          href="/dashboard/insights"
+          className="mt-8 flex items-center justify-between gap-3 rounded-xl border border-brand/40 bg-brand-soft px-5 py-4 hover:border-brand"
+        >
+          <span>
+            <span className="font-semibold text-brand">📊 Marketplace insights</span>{" "}
+            <span className="text-sm text-muted">Fill rate, response rate, delivery and match-score health.</span>
+          </span>
+          <span className="shrink-0 font-semibold text-brand">Open →</span>
+        </Link>
       )}
 
       <h2 className="mt-10 text-lg font-semibold">Your next steps</h2>

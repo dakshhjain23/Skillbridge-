@@ -9,6 +9,8 @@ import { getProject } from "@/lib/projects";
 import { getFreelancerProfile } from "@/lib/freelancers";
 import { explainMatch } from "@/lib/ai/explainMatch";
 import { scoreMatch } from "@/lib/matching/score";
+import { toMatchFreelancer, toMatchProject } from "@/lib/matching";
+import { getTrackRecords } from "@/lib/trackRecord";
 
 export type ExplainState = { error?: string };
 
@@ -20,32 +22,18 @@ export async function explainMatchAction(projectId: string, freelancerId: string
   const userId = auth?.claims?.sub;
   if (!userId) return { error: "Please log in again." };
 
-  const [project, freelancer] = await Promise.all([
+  const [project, freelancer, tracks] = await Promise.all([
     getProject(supabase, projectId),
     getFreelancerProfile(supabase, freelancerId),
+    getTrackRecords(supabase, [freelancerId]),
   ]);
   // Only the project's owner may ask (the database checks this again on save).
   if (!project || project.clientId !== userId) return { error: "Only the project's owner can do this." };
   if (!freelancer) return { error: "This freelancer's profile isn't available any more." };
 
-  // Recalculate the score now, so the explanation matches what's on screen.
-  const match = scoreMatch(
-    {
-      skillIds: project.skills.map((s) => s.id),
-      categoryId: project.category?.id ?? null,
-      budgetType: project.budgetType,
-      budgetMin: project.budgetMin,
-      budgetMax: project.budgetMax,
-      experienceLevel: project.experienceLevel,
-    },
-    {
-      skillIds: freelancer.skills.map((s) => s.id),
-      categoryId: freelancer.category?.id ?? null,
-      hourlyRate: freelancer.hourlyRate,
-      yearsExperience: freelancer.yearsExperience,
-      isAvailable: freelancer.isAvailable,
-    },
-  );
+  // Recalculate the score now (same rules as the match list), so the
+  // explanation matches what's on screen.
+  const match = scoreMatch(toMatchProject(project), toMatchFreelancer(freelancer, tracks.get(freelancer.id)));
 
   const result = await explainMatch(project, freelancer, match);
   if (!result.ok) {

@@ -31,9 +31,16 @@ const freelancerSteps = [
 
 // These match the real scoring rules in src/lib/matching/score.ts.
 const matchFactors = [
-  { label: "Skills · 60%", text: "How many of the project's required skills the freelancer has." },
-  { label: "Experience · 15%", text: "Years of experience compared with the level the project needs." },
+  {
+    label: "Skills · 45%",
+    text: "The project's required skills the freelancer has. Skills proven on a completed SkillBridge project count more than skills just listed.",
+  },
+  {
+    label: "Track record · 20%",
+    text: "Projects completed here, on-time delivery and reviews. Newcomers start neutral, not at zero.",
+  },
   { label: "Budget · 15%", text: "Whether the freelancer's hourly rate fits the client's budget." },
+  { label: "Experience · 10%", text: "Years of experience compared with the level the project needs." },
   { label: "Category · 10%", text: "Whether they work in the same area as the project." },
 ];
 
@@ -115,7 +122,7 @@ export default function Home() {
           Every freelancer gets a match score from 0 to 100 for each project, with the reasons spelled out, so you
           can see exactly why someone is a good fit.
         </p>
-        <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {matchFactors.map((factor) => (
             <li key={factor.label} className="rounded-xl border border-border p-6">
               <h3 className="font-semibold text-brand">{factor.label}</h3>
