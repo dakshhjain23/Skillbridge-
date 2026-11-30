@@ -13,9 +13,11 @@ Upwork, plus an AI layer that matches freelancers to projects.
 > - Phase 6 extras: similar-skills matching; AI match summaries (code is in
 >   place, switched off until an `ANTHROPIC_API_KEY` is added)
 > - Phase 8 (optional): Fiverr-style fixed-price services
-> - Git/GitHub backups, a custom email sender (free Supabase sends only a few
->   emails per hour), a custom domain, payments
+> - A custom email sender (free Supabase sends only a few emails per hour),
+>   spam protection on sign-up, a custom domain, payments
 >
+> Code backup: https://github.com/dakshhjain23/Skillbridge- (public).
+> To save a version: `git add -A`, `git commit -m "what changed"`, `git push`.
 > To publish changes: `npx vercel@66.6.0 deploy --prod` in this folder.
 >
 > This file is the roadmap; each step below was built and checked in small steps.
