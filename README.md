@@ -33,6 +33,10 @@ Every milestone has clear **"done when" points** (e.g. "Done when the contact fo
 email"), locked with the plan. Asking for changes requires saying which points aren't met
 or what's wrong, so there's a clear record if the two sides disagree.
 
+**Trust & numbers (public, `/trust`):** live marketplace numbers (fill rate, reply rate,
+completion, on-time delivery, time to first proposal) and SkillBridge's promises. Each rate
+only appears once it's based on at least 20 cases. Edit the promises in `src/app/trust/page.tsx`.
+
 **Insights (admins only):** marketplace KPIs such as fill rate, response rate, on-time
 delivery and whether higher match scores really lead to more hires (`/dashboard/insights`).
 
@@ -79,6 +83,7 @@ In Supabase → **SQL Editor**, run each file in `supabase/migrations/` **once, 
 | `0008_anti_ghosting.sql` | Client reply rates, 14-day auto-close for unanswered proposals |
 | `0009_milestones.sql` | Contract milestones: plan, accept, deliver and approve part by part |
 | `0010_done_when.sql` | "Done when" points per milestone, change requests with reasons |
+| `0011_public_stats.sql` | Public totals and rates for the /trust page (hidden below 20 cases) |
 
 Every table has **Row Level Security** (database safety rules), so people can only see
 and change what they're allowed to, even if they bypass the website.

@@ -24,6 +24,11 @@ export default function Footer() {
               Matching
             </Link>
           </li>
+          <li>
+            <Link href="/trust" className="hover:text-foreground">
+              Trust &amp; numbers
+            </Link>
+          </li>
         </ul>
       </div>
     </footer>

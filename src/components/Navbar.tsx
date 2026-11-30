@@ -8,6 +8,7 @@ const navLinks = [
   { href: "/projects", label: "Browse projects" },
   { href: "/#categories", label: "Categories" },
   { href: "/#how-it-works", label: "How it works" },
+  { href: "/trust", label: "Trust & numbers" },
 ];
 
 export default function Navbar() {
