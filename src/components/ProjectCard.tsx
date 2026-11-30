@@ -1,8 +1,16 @@
 import Link from "next/link";
 import { experienceLabels, formatBudget, formatDate, type Project } from "@/lib/projects";
+import type { describeReplyRate } from "@/lib/antiGhosting";
+import ReplyRateLine from "@/components/ReplyRateLine";
 
 // A short summary of a project, used in lists.
-export default function ProjectCard({ project }: { project: Project }) {
+export default function ProjectCard({
+  project,
+  replyRate,
+}: {
+  project: Project;
+  replyRate?: ReturnType<typeof describeReplyRate>;
+}) {
   return (
     <article className="rounded-xl border border-border p-5 transition-colors hover:border-brand">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -17,6 +25,7 @@ export default function ProjectCard({ project }: { project: Project }) {
         {project.category?.name ?? "Other"} · {experienceLabels[project.experienceLevel]} ·{" "}
         {project.budgetType === "hourly" ? "Hourly" : "Fixed price"} · Posted {formatDate(project.createdAt)}
       </p>
+      {replyRate && <ReplyRateLine rate={replyRate} className="mt-1" />}
       {/* line-clamp-2 shows only the first two lines of the description */}
       <p className="mt-3 line-clamp-2 text-sm text-muted">{project.description}</p>
       <ul className="mt-3 flex flex-wrap gap-2">

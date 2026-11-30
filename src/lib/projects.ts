@@ -20,6 +20,9 @@ export type Project = {
   experienceLevel: ExperienceLevel;
   deadline: string | null; // "YYYY-MM-DD"
   status: ProjectStatus;
+  // true when SkillBridge closed it because the client answered nobody
+  // for 14 days (see lib/antiGhosting.ts)
+  closedForNoReply: boolean;
   createdAt: string;
   skills: Skill[];
 };
@@ -59,7 +62,7 @@ export function formatDate(value: string) {
 }
 
 const PROJECT_COLUMNS = `id, client_id, title, description, budget_type, budget_min, budget_max,
-  experience_level, deadline, status, created_at,
+  experience_level, deadline, status, closed_reason, created_at,
   client:profiles(full_name),
   category:categories(id, name),
   project_skills(skill:skills(id, name))`;
@@ -75,6 +78,7 @@ type ProjectRow = {
   experience_level: ExperienceLevel;
   deadline: string | null;
   status: ProjectStatus;
+  closed_reason: string | null;
   created_at: string;
   client: { full_name: string } | null;
   category: { id: number; name: string } | null;
@@ -96,6 +100,7 @@ function toProject(row: ProjectRow): Project {
     experienceLevel: row.experience_level,
     deadline: row.deadline,
     status: row.status,
+    closedForNoReply: row.closed_reason === "no_response",
     createdAt: row.created_at,
     skills: row.project_skills.map((ps) => ps.skill).sort((a, b) => a.name.localeCompare(b.name)),
   };

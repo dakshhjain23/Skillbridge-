@@ -8,6 +8,7 @@ import { getMatchesForFreelancer } from "@/lib/matching";
 import { experienceLabels, formatBudget } from "@/lib/projects";
 import { MatchBadge, MatchReasons } from "@/components/MatchScore";
 import { isAdmin } from "@/lib/kpis";
+import { closeUnansweredProposals, daysLeftToReply, formatWaiting } from "@/lib/antiGhosting";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -95,6 +96,20 @@ async function DashboardContent() {
   // Admins get a link to the marketplace KPIs.
   const admin = await isAdmin(supabase);
 
+  // Clients: proposals still waiting for an answer (after applying the
+  // 14-day no-reply rule). The database only returns proposals on this
+  // client's own projects.
+  let waiting: { count: number; oldestCreatedAt: string } | null = null;
+  if (role === "client") {
+    await closeUnansweredProposals(supabase);
+    const { data: pending } = await supabase
+      .from("proposals")
+      .select("created_at")
+      .eq("status", "pending")
+      .order("created_at", { ascending: true });
+    if (pending && pending.length > 0) waiting = { count: pending.length, oldestCreatedAt: pending[0].created_at };
+  }
+
   // Freelancers: have they filled in their freelancer profile yet?
   let hasFreelancerProfile = false;
   if (role === "freelancer") {
@@ -120,6 +135,24 @@ async function DashboardContent() {
           Your profile isn&apos;t saved in the database yet. The &ldquo;profiles&rdquo; table still needs
           to be set up in Supabase (file: <code>supabase/migrations/0001_profiles.sql</code>).
         </p>
+      )}
+
+      {waiting && (
+        <Link
+          href="/dashboard/projects"
+          className="mt-8 flex items-center justify-between gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-5 py-4 hover:border-amber-500"
+        >
+          <span>
+            <span className="font-semibold">
+              ⏳ {waiting.count} {waiting.count === 1 ? "proposal is" : "proposals are"} waiting for your answer.
+            </span>{" "}
+            <span className="text-sm text-muted">
+              The oldest has waited {formatWaiting(waiting.oldestCreatedAt)} and closes in{" "}
+              {daysLeftToReply(waiting.oldestCreatedAt)} days. Accept or decline: freelancers see your reply rate.
+            </span>
+          </span>
+          <span className="shrink-0 font-semibold text-brand">Answer →</span>
+        </Link>
       )}
 
       {admin && (

@@ -19,8 +19,15 @@ Built with **Next.js 16** (App Router, TypeScript, Tailwind CSS 4) and **Supabas
 | Leave a 1–5 star review | Get reviews and a star rating on their profile |
 
 **Matching** scores every freelancer 0–100 for a project, with the reasons shown:
-skills 60%, experience 15%, rate vs. budget 15%, category 10%
-(`src/lib/matching/score.ts`).
+skills 45% (skills proven on completed projects count more), track record 20%,
+rate vs. budget 15%, experience 10%, category 10% (`src/lib/matching/score.ts`).
+
+**Anti-ghosting:** every project shows how often its client replies to proposals within
+7 days. Proposals nobody answers for 14 days close automatically, and a project whose client
+answers nobody closes too, so freelancers are never left waiting (`src/lib/antiGhosting.ts`).
+
+**Insights (admins only):** marketplace KPIs such as fill rate, response rate, on-time
+delivery and whether higher match scores really lead to more hires (`/dashboard/insights`).
 
 **Optional AI summaries:** if a Claude API key is added, clients get an
 "Explain with AI" button on each match (`src/lib/ai/explainMatch.ts`). Without a key
@@ -61,6 +68,8 @@ In Supabase → **SQL Editor**, run each file in `supabase/migrations/` **once, 
 | `0004_proposals.sql` | Proposals and "accept & hire" |
 | `0005_match_explanations.sql` | Saved AI match summaries |
 | `0006_contracts_messages_reviews.sql` | Contracts, messages, reviews |
+| `0007_track_records_and_kpis.sql` | Public track records, private admin list, KPI functions |
+| `0008_anti_ghosting.sql` | Client reply rates, 14-day auto-close for unanswered proposals |
 
 Every table has **Row Level Security** (database safety rules), so people can only see
 and change what they're allowed to, even if they bypass the website.

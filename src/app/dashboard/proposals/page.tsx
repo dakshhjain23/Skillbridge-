@@ -7,6 +7,7 @@ import { getViewer } from "@/lib/auth";
 import { getFreelancerProposals } from "@/lib/proposals";
 import { formatBudget, formatDate } from "@/lib/projects";
 import ProposalStatusBadge from "@/components/ProposalStatusBadge";
+import { closeUnansweredProposals, REPLY_WINDOW_DAYS, replyDeadline } from "@/lib/antiGhosting";
 
 export const metadata: Metadata = { title: "My proposals" };
 
@@ -51,6 +52,8 @@ async function ProposalList() {
     );
   }
 
+  // Apply the 14-day no-reply rule first, so statuses are up to date.
+  await closeUnansweredProposals(supabase);
   const proposals = await getFreelancerProposals(supabase, viewer.id);
 
   if (proposals.length === 0) {
@@ -80,6 +83,21 @@ async function ProposalList() {
             Your bid: {formatBudget(p.project?.budgetType ?? "fixed", p.bidAmount, p.bidAmount)}
             {p.deliveryDays && ` · ${p.deliveryDays} days`} · Sent {formatDate(p.createdAt)}
           </p>
+          {p.status === "pending" && (
+            <p className="mt-1 text-xs text-muted">
+              Closes automatically if there&apos;s no answer by{" "}
+              {formatDate(replyDeadline(p.createdAt).toISOString())}.
+            </p>
+          )}
+          {p.status === "expired" && (
+            <p className="mt-1 text-xs text-muted">
+              {p.project?.closedForNoReply
+                ? `The client didn't answer anyone within ${REPLY_WINDOW_DAYS} days, so the project was closed.`
+                : p.project?.status === "cancelled"
+                  ? "The client closed the project without choosing anyone."
+                  : "Closed without an answer from the client."}
+            </p>
+          )}
         </li>
       ))}
     </ul>

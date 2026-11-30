@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCategoriesWithSkills } from "@/lib/freelancers";
 import { searchOpenProjects } from "@/lib/projects";
 import ProjectCard from "@/components/ProjectCard";
+import { closeUnansweredProposals, describeReplyRate, getClientReplyRates } from "@/lib/antiGhosting";
 
 export const metadata: Metadata = { title: "Browse projects" };
 
@@ -44,10 +45,16 @@ async function ProjectResults({
   };
 
   const supabase = await createClient();
+  // Close projects whose client went silent for 14 days before listing.
+  await closeUnansweredProposals(supabase);
   const [categories, projects] = await Promise.all([
     getCategoriesWithSkills(supabase),
     searchOpenProjects(supabase, filters),
   ]);
+  const replyRates = await getClientReplyRates(
+    supabase,
+    projects.map((p) => p.clientId),
+  );
   const hasFilters = Boolean(filters.q || filters.category || filters.type || filters.skill);
 
   return (
@@ -125,7 +132,7 @@ async function ProjectResults({
           <ul className="space-y-4">
             {projects.map((project) => (
               <li key={project.id}>
-                <ProjectCard project={project} />
+                <ProjectCard project={project} replyRate={describeReplyRate(replyRates.get(project.clientId))} />
               </li>
             ))}
           </ul>

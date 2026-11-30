@@ -5,6 +5,7 @@ import { formatBudget, formatDate, type Project } from "@/lib/projects";
 import { withdrawProposal } from "./actions";
 import ProposalForm from "./ProposalForm";
 import ProposalStatusBadge from "@/components/ProposalStatusBadge";
+import { REPLY_WINDOW_DAYS, replyDeadline } from "@/lib/antiGhosting";
 
 // Shown to a logged-in freelancer on a project page: either the
 // "Send proposal" form, or the proposal they already sent.
@@ -45,6 +46,26 @@ export default async function ApplyBox({
           <span className="text-muted"> · Sent {formatDate(myProposal.createdAt)}</span>
         </p>
         <p className="mt-3 whitespace-pre-line text-sm leading-6 text-muted">{myProposal.coverLetter}</p>
+        {myProposal.status === "pending" && (
+          <p className="mt-4 text-xs text-muted">
+            No answer yet. If the client doesn&apos;t reply by {formatDate(replyDeadline(myProposal.createdAt).toISOString())},
+            this proposal closes automatically, so you&apos;re never left waiting.
+          </p>
+        )}
+        {myProposal.status === "expired" && (
+          <p className="mt-4 rounded-lg border border-border bg-background px-4 py-3 text-sm">
+            {project.closedForNoReply
+              ? `The client didn't answer any proposal within ${REPLY_WINDOW_DAYS} days, so SkillBridge closed this project.`
+              : project.status === "cancelled"
+                ? "The client closed this project without choosing anyone."
+                : "This proposal was closed without an answer from the client."}{" "}
+            It&apos;s not a judgement of your work.{" "}
+            <Link href="/dashboard" className="text-brand hover:underline">
+              See projects matched to you
+            </Link>
+            .
+          </p>
+        )}
         {myProposal.status === "pending" && (
           <form action={withdrawProposal.bind(null, myProposal.id, project.id)} className="mt-4">
             <button type="submit" className="rounded-lg border border-border px-4 py-2 text-sm hover:bg-background">

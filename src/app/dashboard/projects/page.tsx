@@ -7,6 +7,7 @@ import { getViewer } from "@/lib/auth";
 import { formatBudget, formatDate, getClientProjects } from "@/lib/projects";
 import { setProjectOpen } from "./actions";
 import ProjectStatusBadge from "@/components/ProjectStatusBadge";
+import { closeUnansweredProposals, daysLeftToReply, formatWaiting, REPLY_WINDOW_DAYS } from "@/lib/antiGhosting";
 
 export const metadata: Metadata = { title: "My projects" };
 
@@ -47,14 +48,23 @@ async function ProjectList() {
     );
   }
 
+  // Apply the 14-day no-reply rule first, so statuses are up to date.
+  await closeUnansweredProposals(supabase);
   const projects = await getClientProjects(supabase, viewer.id);
 
-  // Count the proposals waiting for a reply on each project.
+  // Count the proposals waiting for a reply on each project, and find the
+  // oldest one (it decides when the project would close).
   // (The database only returns proposals on this client's own projects.)
-  const { data: proposalRows } = await supabase.from("proposals").select("project_id").eq("status", "pending");
+  const { data: proposalRows } = await supabase
+    .from("proposals")
+    .select("project_id, created_at")
+    .eq("status", "pending");
   const pendingCount = new Map<string, number>();
+  const oldestPending = new Map<string, string>();
   for (const row of proposalRows ?? []) {
     pendingCount.set(row.project_id, (pendingCount.get(row.project_id) ?? 0) + 1);
+    const oldest = oldestPending.get(row.project_id);
+    if (!oldest || row.created_at < oldest) oldestPending.set(row.project_id, row.created_at);
   }
 
   if (projects.length === 0) {
@@ -96,6 +106,18 @@ async function ProjectList() {
                   {project.deadline && ` · Due ${formatDate(project.deadline)}`}
                 </p>
                 <p className="mt-2 text-sm text-muted">{project.skills.map((s) => s.name).join(", ")}</p>
+                {isOpen && oldestPending.has(project.id) && (
+                  <p className="mt-2 text-xs font-medium text-amber-700 dark:text-amber-300">
+                    Oldest proposal has waited {formatWaiting(oldestPending.get(project.id)!)}. Unanswered proposals
+                    close after {REPLY_WINDOW_DAYS} days ({daysLeftToReply(oldestPending.get(project.id)!)} days left).
+                  </p>
+                )}
+                {project.closedForNoReply && (
+                  <p className="mt-2 text-xs text-muted">
+                    Closed automatically: no proposal was answered within {REPLY_WINDOW_DAYS} days. Reopen it to accept
+                    new proposals.
+                  </p>
+                )}
               </div>
               <div className="flex items-center gap-2 text-sm">
                 <Link href={`/projects/${project.id}`} className="rounded-md border border-border px-3 py-1.5 hover:bg-surface">

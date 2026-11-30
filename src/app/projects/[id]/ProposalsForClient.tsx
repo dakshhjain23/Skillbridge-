@@ -4,6 +4,7 @@ import { getProjectProposals } from "@/lib/proposals";
 import { formatBudget, formatDate, type Project } from "@/lib/projects";
 import { acceptProposal, rejectProposal } from "./actions";
 import ProposalStatusBadge from "@/components/ProposalStatusBadge";
+import { daysLeftToReply, REPLY_WINDOW_DAYS, replyDeadline } from "@/lib/antiGhosting";
 
 // Shown only to the client who owns the project: every proposal received,
 // with Accept / Decline buttons while the project is still open.
@@ -47,6 +48,12 @@ export default async function ProposalsForClient({
                 {proposal.deliveryDays && <span className="text-muted"> · {proposal.deliveryDays} days</span>}
                 <span className="text-muted"> · Sent {formatDate(proposal.createdAt)}</span>
               </p>
+              {canDecide && proposal.status === "pending" && (
+                <p className="mt-1 text-xs font-medium text-amber-700 dark:text-amber-300">
+                  Please answer by {formatDate(replyDeadline(proposal.createdAt).toISOString())} (
+                  {daysLeftToReply(proposal.createdAt)} days left)
+                </p>
+              )}
               <p className="mt-3 whitespace-pre-line text-sm leading-6 text-muted">{proposal.coverLetter}</p>
 
               {canDecide && proposal.status === "pending" && (
@@ -73,7 +80,9 @@ export default async function ProposalsForClient({
       {canDecide && visible.some((p) => p.status === "pending") && (
         <p className="mt-3 text-xs text-muted">
           Accepting a proposal hires that freelancer, marks the project &ldquo;In progress&rdquo; and declines the
-          other pending proposals.
+          other pending proposals. Proposals not answered within {REPLY_WINDOW_DAYS} days close automatically, and if
+          you answer none of them, the project closes too. A quick &ldquo;Decline&rdquo; is kinder than silence, and
+          your reply rate is shown to freelancers.
         </p>
       )}
     </section>

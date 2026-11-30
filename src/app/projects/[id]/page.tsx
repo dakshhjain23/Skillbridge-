@@ -10,6 +10,8 @@ import ProposalsForClient from "./ProposalsForClient";
 import ApplyBox from "./ApplyBox";
 import TopMatches from "./TopMatches";
 import { getContractIdForProject } from "@/lib/contracts";
+import { closeUnansweredProposals, describeReplyRate, getClientReplyRates, REPLY_WINDOW_DAYS } from "@/lib/antiGhosting";
+import ReplyRateLine from "@/components/ReplyRateLine";
 
 export const metadata: Metadata = { title: "Project" };
 
@@ -33,10 +35,16 @@ async function ProjectView({
 }) {
   const [{ id }, query] = await Promise.all([params, searchParams]);
   const supabase = await createClient();
+  // Apply the 14-day no-reply rule first, so nothing below is out of date.
+  await closeUnansweredProposals(supabase);
   const [project, viewer] = await Promise.all([getProject(supabase, id), getViewer(supabase)]);
   if (!project) notFound();
 
   const isOwner = viewer?.id === project.clientId;
+  // Freelancers deserve to know if this client actually answers.
+  const replyRate = isOwner
+    ? null
+    : describeReplyRate((await getClientReplyRates(supabase, [project.clientId])).get(project.clientId));
   const justPosted = isOwner && query.posted === "1";
   // Only the client and the hired freelancer can see the contract, so this
   // is null for everyone else.
@@ -72,7 +80,28 @@ async function ProjectView({
         <p className="mt-2 text-sm text-muted">
           Posted by {project.clientName} on {formatDate(project.createdAt)}
         </p>
+        {replyRate && <ReplyRateLine rate={replyRate} className="mt-2" />}
       </header>
+
+      {project.closedForNoReply && (
+        <p className="mt-6 rounded-lg border border-border bg-surface px-4 py-3 text-sm">
+          {isOwner ? (
+            <>
+              SkillBridge closed this project because no proposal was answered within {REPLY_WINDOW_DAYS} days, and
+              the freelancers who applied were told. You can reopen it from{" "}
+              <Link href="/dashboard/projects" className="text-brand hover:underline">
+                My projects
+              </Link>
+              .
+            </>
+          ) : (
+            <>
+              This project was closed automatically because the client didn&apos;t answer any proposal within{" "}
+              {REPLY_WINDOW_DAYS} days.
+            </>
+          )}
+        </p>
+      )}
 
       <dl className="mt-8 grid gap-4 sm:grid-cols-3">
         <Fact
