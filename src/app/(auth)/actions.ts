@@ -107,3 +107,58 @@ export async function logOut() {
   revalidatePath("/", "layout");
   redirect("/");
 }
+
+// ---------- Forgot password ----------
+
+// Step 1: "Email me a reset link".
+// Supabase emails a one-time link. Clicking it logs the person in (through
+// /auth/callback) and lands them on /reset-password to choose a new password.
+export async function requestPasswordReset(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  const email = String(formData.get("email") ?? "").trim();
+  if (!email) return { error: "Please enter your email address." };
+
+  const supabase = await createClient();
+  const origin = (await headers()).get("origin") ?? "";
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${origin}/auth/callback?next=/reset-password`,
+  });
+
+  if (error) {
+    console.error("[requestPasswordReset] Supabase error:", error.code, error.message);
+    if (error.message.toLowerCase().includes("rate limit")) {
+      return { error: friendlyError(error.message), values: { email } };
+    }
+  }
+
+  // Same message whether or not the email has an account, so nobody can use
+  // this form to find out who is signed up.
+  return {
+    message: `If ${email} has a SkillBridge account, we've sent it a link to reset your password. Open it in this same browser. It may take a minute, so check your spam folder too.`,
+  };
+}
+
+// Step 2: choose a new password (the person is logged in by the email link).
+// Also works as "change password" for anyone already logged in.
+export async function updatePassword(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  const password = String(formData.get("password") ?? "");
+  const confirm = String(formData.get("confirm") ?? "");
+
+  if (password.length < 8) return { error: "Your password needs at least 8 characters." };
+  if (password !== confirm) return { error: "The two passwords don't match." };
+
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getClaims();
+  if (!auth?.claims) {
+    return { error: "Your reset link has expired. Please request a new one." };
+  }
+
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) {
+    console.error("[updatePassword] Supabase error:", error.code, error.message);
+    if (error.code === "same_password") return { error: "Please choose a password you haven't used before." };
+    return { error: friendlyError(error.message) };
+  }
+
+  revalidatePath("/", "layout");
+  redirect("/dashboard?password=updated");
+}

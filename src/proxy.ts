@@ -11,7 +11,7 @@ import { NextResponse, type NextRequest } from "next/server";
 // Pages that need a login. Anything starting with these paths is private.
 const PRIVATE_PAGES = ["/dashboard"];
 // Pages that logged-in people get sent away from.
-const LOGGED_OUT_ONLY_PAGES = ["/login", "/signup"];
+const LOGGED_OUT_ONLY_PAGES = ["/login", "/signup", "/forgot-password"];
 
 export async function proxy(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;

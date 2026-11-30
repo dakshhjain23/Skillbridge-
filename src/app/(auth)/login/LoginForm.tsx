@@ -23,7 +23,12 @@ export default function LoginForm() {
     <form action={formAction} className="space-y-5">
       <input type="hidden" name="next" value={next} />
       <FormField label="Email" name="email" type="email" autoComplete="email" defaultValue={state.values?.email} />
-      <FormField label="Password" name="password" type="password" autoComplete="current-password" />
+      <div>
+        <FormField label="Password" name="password" type="password" autoComplete="current-password" />
+        <Link href="/forgot-password" className="mt-2 inline-block text-sm font-medium text-brand hover:underline">
+          Forgot password?
+        </Link>
+      </div>
 
       <FormMessage error={state.error ?? linkError} />
 

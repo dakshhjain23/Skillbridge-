@@ -12,13 +12,31 @@ export const metadata: Metadata = { title: "Dashboard" };
 
 // Private page. src/proxy.ts already sends logged-out visitors to /login;
 // we check again here as a second lock on the door.
-export default function DashboardPage() {
+export default function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
   return (
     <div className="mx-auto max-w-6xl px-4 py-12">
+      {/* "Password updated" note after resetting a password. */}
+      <Suspense fallback={null}>
+        <PasswordUpdatedNote searchParams={searchParams} />
+      </Suspense>
       <Suspense fallback={<p className="text-muted">Loading your dashboard…</p>}>
         <DashboardContent />
       </Suspense>
     </div>
+  );
+}
+
+async function PasswordUpdatedNote({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const { password } = await searchParams;
+  if (password !== "updated") return null;
+  return (
+    <p className="mb-8 rounded-lg border border-green-500/40 bg-green-500/10 px-4 py-3 text-sm text-green-800 dark:text-green-300">
+      ✅ Your password has been changed. Use the new one next time you log in.
+    </p>
   );
 }
 
@@ -86,7 +104,12 @@ async function DashboardContent() {
         {role === "client" ? "Client" : "Freelancer"} dashboard
       </p>
       <h1 className="mt-2 text-3xl font-bold tracking-tight">Welcome, {fullName.split(" ")[0]} 👋</h1>
-      <p className="mt-2 text-muted">Logged in as {email}</p>
+      <p className="mt-2 text-muted">
+        Logged in as {email} ·{" "}
+        <Link href="/reset-password" className="text-brand hover:underline">
+          Change password
+        </Link>
+      </p>
 
       {profileMissing && (
         <p className="mt-6 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm">
