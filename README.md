@@ -29,6 +29,9 @@ answers nobody closes too, so freelancers are never left waiting (`src/lib/antiG
 **Milestones:** a fixed-price contract can be split into 2–10 parts. The client writes
 the plan, the freelancer accepts it, and each part is delivered and approved in order. The
 last approval completes the contract (`src/lib/milestones.ts`). No money moves yet.
+Every milestone has clear **"done when" points** (e.g. "Done when the contact form sends an
+email"), locked with the plan. Asking for changes requires saying which points aren't met
+or what's wrong, so there's a clear record if the two sides disagree.
 
 **Insights (admins only):** marketplace KPIs such as fill rate, response rate, on-time
 delivery and whether higher match scores really lead to more hires (`/dashboard/insights`).
@@ -75,6 +78,7 @@ In Supabase → **SQL Editor**, run each file in `supabase/migrations/` **once, 
 | `0007_track_records_and_kpis.sql` | Public track records, private admin list, KPI functions |
 | `0008_anti_ghosting.sql` | Client reply rates, 14-day auto-close for unanswered proposals |
 | `0009_milestones.sql` | Contract milestones: plan, accept, deliver and approve part by part |
+| `0010_done_when.sql` | "Done when" points per milestone, change requests with reasons |
 
 Every table has **Row Level Security** (database safety rules), so people can only see
 and change what they're allowed to, even if they bypass the website.

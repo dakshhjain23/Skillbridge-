@@ -76,8 +76,55 @@ export async function acceptMilestonePlan(contractId: string) {
 export async function deliverMilestone(milestoneId: string, contractId: string) {
   await runMilestoneStep("milestone_deliver", { p_milestone_id: milestoneId }, contractId);
 }
-export async function requestMilestoneChanges(milestoneId: string, contractId: string) {
-  await runMilestoneStep("milestone_request_changes", { p_milestone_id: milestoneId }, contractId);
+export async function removeCriterion(criterionId: string, contractId: string) {
+  await runMilestoneStep("criterion_remove", { p_criterion_id: criterionId }, contractId);
+}
+
+// Client: add a "done when" point to a milestone while writing the plan.
+export async function addCriterion(
+  milestoneId: string,
+  contractId: string,
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const text = String(formData.get("text") ?? "").trim();
+  if (text.length < 5 || text.length > 300) return { error: "Write the point in 5 to 300 characters." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("criterion_add", { p_milestone_id: milestoneId, p_text: text });
+  if (error) {
+    console.error("[criterion_add]", error.message);
+    return { error: friendly(error.message) };
+  }
+  revalidatePath(`/dashboard/contracts/${contractId}`);
+  return { ok: true };
+}
+
+// Client: send a delivered milestone back, saying which done-when points
+// aren't met and/or what needs changing.
+export async function requestMilestoneChanges(
+  milestoneId: string,
+  contractId: string,
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const unmet = formData.getAll("unmet").map(String).filter(isUuid);
+  const note = String(formData.get("note") ?? "").trim();
+  if (unmet.length === 0 && note.length < 5) {
+    return { error: "Tick the points that aren't met, or explain what needs changing." };
+  }
+  if (note.length > 1000) return { error: "Keep the note under 1,000 characters." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("milestone_request_changes", {
+    p_milestone_id: milestoneId,
+    p_unmet: unmet,
+    p_note: note,
+  });
+  if (error) {
+    console.error("[milestone_request_changes]", error.message);
+    return { error: friendly(error.message) };
+  }
+  revalidatePath(`/dashboard/contracts/${contractId}`);
+  return { ok: true };
 }
 export async function approveMilestone(milestoneId: string, contractId: string) {
   await runMilestoneStep("milestone_approve", { p_milestone_id: milestoneId }, contractId);
