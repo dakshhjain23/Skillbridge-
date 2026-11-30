@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+/*
+  Design tokens: the site's colors live here in one place.
+  Change a value here and every page updates.
+  Tailwind turns each `--color-xyz` below into classes like
+  `bg-brand`, `text-muted`, `border-border`.
+*/
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
+  --surface: #f6f7f9; /* slightly grey panels and cards */
+  --muted: #5f6672; /* secondary text */
+  --border: #e3e6ea;
+  --brand: #4f46e5; /* SkillBridge indigo */
+  --brand-hover: #4338ca;
+  --brand-soft: #eef0ff; /* light tint for highlights */
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0b0c0f;
+    --foreground: #ededed;
+    --surface: #15171c;
+    --muted: #9aa1ad;
+    --border: #262a31;
+    --brand: #818cf8;
+    --brand-hover: #a5b4fc;
+    --brand-soft: #1c1f3a;
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-soft: var(--brand-soft);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+}

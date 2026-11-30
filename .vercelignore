@@ -1,0 +1,8 @@
+# Files that must NEVER be uploaded to Vercel.
+# Secrets and test logins live only on this computer; Vercel gets its
+# settings from its own "Environment Variables" page instead.
+.env*
+.claude
+# Rebuilt by Vercel itself, no need to upload.
+node_modules
+.next
