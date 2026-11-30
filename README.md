@@ -26,6 +26,10 @@ rate vs. budget 15%, experience 10%, category 10% (`src/lib/matching/score.ts`).
 7 days. Proposals nobody answers for 14 days close automatically, and a project whose client
 answers nobody closes too, so freelancers are never left waiting (`src/lib/antiGhosting.ts`).
 
+**Milestones:** a fixed-price contract can be split into 2–10 parts. The client writes
+the plan, the freelancer accepts it, and each part is delivered and approved in order. The
+last approval completes the contract (`src/lib/milestones.ts`). No money moves yet.
+
 **Insights (admins only):** marketplace KPIs such as fill rate, response rate, on-time
 delivery and whether higher match scores really lead to more hires (`/dashboard/insights`).
 
@@ -70,6 +74,7 @@ In Supabase → **SQL Editor**, run each file in `supabase/migrations/` **once, 
 | `0006_contracts_messages_reviews.sql` | Contracts, messages, reviews |
 | `0007_track_records_and_kpis.sql` | Public track records, private admin list, KPI functions |
 | `0008_anti_ghosting.sql` | Client reply rates, 14-day auto-close for unanswered proposals |
+| `0009_milestones.sql` | Contract milestones: plan, accept, deliver and approve part by part |
 
 Every table has **Row Level Security** (database safety rules), so people can only see
 and change what they're allowed to, even if they bypass the website.

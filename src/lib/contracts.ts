@@ -20,6 +20,8 @@ export type Contract = {
   project: { id: string; title: string; status: ProjectStatus } | null;
   deliveredAt: string | null;
   completedAt: string | null;
+  // When the freelancer accepted the milestone plan (null = no agreed plan).
+  milestonesAgreedAt: string | null;
   createdAt: string;
 };
 
@@ -50,7 +52,8 @@ export const contractStatusStyles: Record<ContractStatus, string> = {
   cancelled: "bg-surface text-muted",
 };
 
-const CONTRACT_COLUMNS = `id, status, amount, budget_type, client_id, freelancer_id, delivered_at, completed_at, created_at,
+const CONTRACT_COLUMNS = `id, status, amount, budget_type, client_id, freelancer_id, delivered_at, completed_at,
+  milestones_agreed_at, created_at,
   client:profiles(full_name),
   freelancer:freelancer_details(profile:profiles(full_name)),
   project:projects(id, title, status)`;
@@ -64,6 +67,7 @@ type ContractRow = {
   freelancer_id: string;
   delivered_at: string | null;
   completed_at: string | null;
+  milestones_agreed_at: string | null;
   created_at: string;
   client: { full_name: string } | null;
   freelancer: { profile: { full_name: string } | null } | null;
@@ -83,6 +87,7 @@ function toContract(row: ContractRow): Contract {
     project: row.project,
     deliveredAt: row.delivered_at,
     completedAt: row.completed_at,
+    milestonesAgreedAt: row.milestones_agreed_at,
     createdAt: row.created_at,
   };
 }

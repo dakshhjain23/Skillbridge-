@@ -35,6 +35,17 @@ async function ContractList() {
 
   const contracts = await getMyContracts(supabase);
 
+  // Milestone progress for contracts with an agreed plan.
+  // (The database only returns milestones on this person's contracts.)
+  const { data: milestoneRows } = await supabase.from("contract_milestones").select("contract_id, status");
+  const progress = new Map<string, { approved: number; total: number }>();
+  for (const row of milestoneRows ?? []) {
+    const p = progress.get(row.contract_id) ?? { approved: 0, total: 0 };
+    p.total++;
+    if (row.status === "approved") p.approved++;
+    progress.set(row.contract_id, p);
+  }
+
   if (contracts.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-border px-6 py-16 text-center">
@@ -64,6 +75,9 @@ async function ContractList() {
               </div>
               <p className="mt-1 text-sm text-muted">
                 With {otherPerson} · {formatBudget(c.budgetType, c.amount, c.amount)} · Started {formatDate(c.createdAt)}
+                {c.milestonesAgreedAt && progress.has(c.id) && (
+                  <> · {progress.get(c.id)!.approved} of {progress.get(c.id)!.total} milestones approved</>
+                )}
               </p>
             </Link>
           </li>

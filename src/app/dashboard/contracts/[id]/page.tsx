@@ -10,6 +10,8 @@ import ContractStatusBadge from "@/components/ContractStatusBadge";
 import Stars from "@/components/Stars";
 import MessageComposer from "./MessageComposer";
 import ReviewForm from "./ReviewForm";
+import Milestones from "./Milestones";
+import { getMilestones } from "@/lib/milestones";
 
 export const metadata: Metadata = { title: "Contract" };
 
@@ -45,7 +47,12 @@ async function ContractView({ params }: { params: Promise<{ id: string }> }) {
   const contract = await getContract(supabase, id);
   if (!contract) notFound(); // doesn't exist, or the visitor isn't part of it
 
-  const [messages, reviews] = await Promise.all([getMessages(supabase, contract.id), getContractReviews(supabase, contract.id)]);
+  const [messages, reviews, milestones] = await Promise.all([
+    getMessages(supabase, contract.id),
+    getContractReviews(supabase, contract.id),
+    getMilestones(supabase, contract.id),
+  ]);
+  const byMilestones = contract.milestonesAgreedAt !== null;
 
   const isClient = userId === contract.clientId;
   const otherName = isClient ? contract.freelancerName : contract.clientName;
@@ -100,8 +107,20 @@ async function ContractView({ params }: { params: Promise<{ id: string }> }) {
 
       {/* What can I do next? */}
       <section className="mt-6 rounded-2xl border border-border bg-surface p-5">
-        <NextStep contractId={contract.id} status={contract.status} isClient={isClient} otherName={otherName} />
+        {byMilestones && contract.status === "active" ? (
+          <p className="text-sm">
+            <span className="font-semibold">This work is delivered milestone by milestone.</span>{" "}
+            <span className="text-muted">
+              When the last milestone is approved, the contract completes automatically.
+            </span>
+          </p>
+        ) : (
+          <NextStep contractId={contract.id} status={contract.status} isClient={isClient} otherName={otherName} />
+        )}
       </section>
+
+      {/* Milestones (fixed-price contracts only) */}
+      <Milestones contract={contract} milestones={milestones} isClient={isClient} otherName={otherName} />
 
       {/* Messages */}
       <section className="mt-10">

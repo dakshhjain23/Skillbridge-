@@ -27,6 +27,62 @@ export async function completeContract(contractId: string) {
   await runStep("contract_complete", contractId);
 }
 
+// ---- Milestones (each step is a database function that checks the rules) ----
+
+// The database explains what went wrong in plain words; pass that on.
+function friendly(message: string) {
+  return message.replace(/^.*?exception:\s*/i, "");
+}
+
+export async function addMilestone(contractId: string, _prev: FormState, formData: FormData): Promise<FormState> {
+  const title = String(formData.get("title") ?? "").trim();
+  const amount = Number(formData.get("amount"));
+  const dueDate = String(formData.get("dueDate") ?? "").trim();
+  if (title.length < 3 || title.length > 120) return { error: "Give the milestone a name of 3 to 120 characters." };
+  if (!(amount >= 1 && amount <= 1_000_000)) return { error: "The amount must be at least $1." };
+  if (dueDate && !/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) return { error: "Please pick a valid due date." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("milestone_add", {
+    p_contract_id: contractId,
+    p_title: title,
+    p_amount: amount,
+    p_due_date: dueDate || null,
+  });
+  if (error) {
+    console.error("[milestone_add]", error.message);
+    return { error: friendly(error.message) };
+  }
+  revalidatePath(`/dashboard/contracts/${contractId}`);
+  return { ok: true };
+}
+
+// Buttons that only need an id. Errors are logged; the page shows the
+// current state after reloading, and the buttons only appear when the step
+// is allowed.
+async function runMilestoneStep(rpcName: string, args: Record<string, string>, contractId: string) {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc(rpcName, args);
+  if (error) console.error(`[${rpcName}]`, error.message);
+  revalidatePath(`/dashboard/contracts/${contractId}`);
+}
+
+export async function removeMilestone(milestoneId: string, contractId: string) {
+  await runMilestoneStep("milestone_remove", { p_milestone_id: milestoneId }, contractId);
+}
+export async function acceptMilestonePlan(contractId: string) {
+  await runMilestoneStep("milestone_accept_plan", { p_contract_id: contractId }, contractId);
+}
+export async function deliverMilestone(milestoneId: string, contractId: string) {
+  await runMilestoneStep("milestone_deliver", { p_milestone_id: milestoneId }, contractId);
+}
+export async function requestMilestoneChanges(milestoneId: string, contractId: string) {
+  await runMilestoneStep("milestone_request_changes", { p_milestone_id: milestoneId }, contractId);
+}
+export async function approveMilestone(milestoneId: string, contractId: string) {
+  await runMilestoneStep("milestone_approve", { p_milestone_id: milestoneId }, contractId);
+}
+
 // ---- Messages ----
 export async function sendMessage(contractId: string, _prev: FormState, formData: FormData): Promise<FormState> {
   const body = String(formData.get("body") ?? "").trim();
